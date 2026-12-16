@@ -198,16 +198,16 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     from finrag.agent.service import build_default_agent
-    from finrag.llm.claude import ClaudeLLM
+    from finrag.llm import build_llm
 
     settings = _settings_with_overrides(args.overrides)
     agent = build_default_agent(settings)
-    judge_llm = None if args.no_judge else ClaudeLLM(settings)
+    judge_llm = None if args.no_judge else build_llm(settings)
     ragas_suite = None
     if args.ragas:
         from evals.ragas_suite import RagasSuite
 
-        ragas_suite = RagasSuite(ClaudeLLM(settings))
+        ragas_suite = RagasSuite(build_llm(settings))
 
     items = load_items(args.datasets or SUITES[args.suite], args.limit, args.include_unreviewed)
     if not items:

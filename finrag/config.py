@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     sec_requests_per_second: float = 8.0
 
     # LLM
-    llm_provider: Literal["bedrock", "anthropic"] = "bedrock"
+    llm_provider: Literal["bedrock", "anthropic", "ollama"] = "bedrock"
     aws_region: str = "us-east-1"
     agent_model: str = "anthropic.claude-opus-5-5"
     fallback_model: str = "anthropic.claude-opus-4-8"
@@ -35,13 +35,21 @@ class Settings(BaseSettings):
     agent_effort: Literal["low", "medium", "high", "xhigh", "max"] = "high"
     planner_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     max_agent_iterations: int = 8
+    max_evidence_chars: int = Field(
+        default=400_000, description="Bounds the writer's prompt; lower it for small local models."
+    )
     max_synthesis_attempts: int = 2
     disabled_tools: list[str] = Field(default_factory=list, description="Tool names to hide (ablations).")
+    # Local models through Ollama (llm_provider or embedding_provider set to "ollama")
+    ollama_url: str = "http://localhost:11434"
+    ollama_num_ctx: int = 16384
+    ollama_think: bool = False
+    ollama_timeout_seconds: float = 900.0
     # "postgres" stores every graph run in Postgres (LangGraph checkpointer), so runs can be inspected and resumed.
     checkpointer: Literal["none", "postgres"] = "none"
 
     # Embeddings
-    embedding_provider: Literal["bedrock", "hashing"] = "bedrock"
+    embedding_provider: Literal["bedrock", "ollama", "hashing"] = "bedrock"
     embedding_model: str = "amazon.titan-embed-text-v2:0"
     embedding_dim: int = 1024
 

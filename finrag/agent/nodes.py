@@ -17,8 +17,6 @@ from finrag.tools.registry import ToolRunner
 
 log = logging.getLogger(__name__)
 
-MAX_EVIDENCE_CHARS = 400_000  # keeps the writer's prompt bounded on very long runs
-
 
 def _usage_entry(node: str, resp: LLMResponse) -> dict[str, Any]:
     return {
@@ -124,7 +122,7 @@ class Nodes:
         catalog, used = [], 0
         for ev in reversed(list(store.values())):  # newest first, so recent searches win if the cap bites
             block = f"[{ev['id']}] ({ev['kind']})\n{ev['text']}"
-            if used + len(block) > MAX_EVIDENCE_CHARS:
+            if used + len(block) > self.settings.max_evidence_chars:
                 break
             catalog.append(block)
             used += len(block)

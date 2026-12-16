@@ -1,4 +1,5 @@
-"""Embedding providers. Production uses Titan Text Embeddings V2 on Bedrock; tests use a deterministic hashing embedder."""
+"""Embedding providers. Production uses Titan Text Embeddings V2 on Bedrock; Ollama runs a
+free local model; tests use a deterministic hashing embedder."""
 
 from __future__ import annotations
 
@@ -8,6 +9,8 @@ import math
 import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Protocol
+
+import httpx
 
 from finrag.config import Settings, get_settings
 
@@ -44,6 +47,46 @@ class BedrockTitanEmbedder:
         return self._embed(text)
 
 
+class OllamaEmbedder:
+    """A local embedding model served by Ollama. Vectors from different models are not comparable, so a database
+    must be ingested and queried with the same one."""
+
+    def __init__(
+        self, model: str, url: str, dim: int = 1024, batch_size: int = 16, client: httpx.Client | None = None
+    ):
+        self.model = model
+        self.dim = dim
+        self.batch_size = batch_size
+        self._client = client or httpx.Client(base_url=url, timeout=600)
+        # Qwen3 embedding models are trained with an instruction on the query side only.
+        self._query_prefix = (
+            "Instruct: Given a question about SEC filings, retrieve passages that answer it\nQuery: "
+            if model.startswith("qwen3-embedding")
+            else ""
+        )
+
+    def _embed(self, texts: list[str]) -> list[list[float]]:
+        r = self._client.post(
+            "/api/embed", json={"model": self.model, "input": texts, "dimensions": self.dim}
+        )
+        if r.is_error:
+            raise RuntimeError(f"Ollama error {r.status_code} for {self.model}: {r.text}")
+        vectors = r.json()["embeddings"]
+        for v in vectors:
+            if len(v) != self.dim:
+                raise ValueError(f"{self.model} returned {len(v)} dimensions, the database needs {self.dim}")
+        return vectors
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        out: list[list[float]] = []
+        for i in range(0, len(texts), self.batch_size):
+            out.extend(self._embed(texts[i : i + self.batch_size]))
+        return out
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed([self._query_prefix + text])[0]
+
+
 _TOKEN = re.compile(r"[a-z0-9]+")
 
 
@@ -75,4 +118,6 @@ def build_embedder(settings: Settings | None = None) -> Embedder:
     s = settings or get_settings()
     if s.embedding_provider == "bedrock":
         return BedrockTitanEmbedder(s.embedding_model, s.aws_region, s.embedding_dim)
+    if s.embedding_provider == "ollama":
+        return OllamaEmbedder(s.embedding_model, s.ollama_url, s.embedding_dim)
     return HashingEmbedder(s.embedding_dim)
