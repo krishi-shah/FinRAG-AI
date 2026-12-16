@@ -185,6 +185,8 @@ def parse_filing_html(html: str, form: str) -> list[Section]:
             if m:
                 number = m.group(1).upper()
                 key = f"{part}.{number}" if is_10q else number
+                if key == sections[-1].item:
+                    continue  # running page header: still the same Item
                 if key in titles:
                     heading_rest = _clean(m.group(2)).rstrip(".")
                     sections.append(Section(key, heading_rest or titles[key]))
