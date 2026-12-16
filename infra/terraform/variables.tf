@@ -65,7 +65,7 @@ variable "allowed_cidrs" {
 variable "github_repository" {
   description = "owner/repo allowed to deploy through GitHub Actions OIDC."
   type        = string
-  default     = "krishi-shah/finrag-ai"
+  default     = "krishi-shah/FinRAG-AI"
 }
 
 variable "create_github_oidc_provider" {
