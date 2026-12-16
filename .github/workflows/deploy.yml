@@ -1,0 +1,82 @@
+name: Deploy
+
+# Builds both images, runs database migrations as a one off ECS task, then rolls the services.
+# Repository variables: AWS_DEPLOY_ROLE_ARN, AWS_REGION, ECS_CLUSTER, ECS_SUBNETS (comma separated),
+# ECS_SECURITY_GROUP. All come from `terraform output`.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  CLUSTER: ${{ vars.ECS_CLUSTER || 'finrag' }}
+  TAG: ${{ github.sha }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          docker build -t "$REGISTRY/finrag-api:$TAG" .
+          docker build -t "$REGISTRY/finrag-ui:$TAG" -f Dockerfile.ui .
+          docker push "$REGISTRY/finrag-api:$TAG"
+          docker push "$REGISTRY/finrag-ui:$TAG"
+
+      - name: Register task definitions with the new images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          register() {  # family, container, image
+            aws ecs describe-task-definition --task-definition "$1" --query taskDefinition > td.json
+            jq --arg c "$2" --arg img "$3" '
+              .containerDefinitions |= map(if .name == $c then .image = $img else . end)
+              | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities,
+                    .registeredAt, .registeredBy)' td.json > td-new.json
+            aws ecs register-task-definition --cli-input-json file://td-new.json \
+              --query taskDefinition.taskDefinitionArn --output text
+          }
+          echo "MIGRATE_TD=$(register finrag-migrate migrate "$REGISTRY/finrag-api:$TAG")" >> "$GITHUB_ENV"
+          echo "API_TD=$(register finrag-api api "$REGISTRY/finrag-api:$TAG")" >> "$GITHUB_ENV"
+          echo "UI_TD=$(register finrag-ui ui "$REGISTRY/finrag-ui:$TAG")" >> "$GITHUB_ENV"
+          register finrag-ingest ingest "$REGISTRY/finrag-api:$TAG" > /dev/null
+
+      - name: Run migrations
+        run: |
+          NET="awsvpcConfiguration={subnets=[${{ vars.ECS_SUBNETS }}],securityGroups=[${{ vars.ECS_SECURITY_GROUP }}],assignPublicIp=DISABLED}"
+          ARN=$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE --task-definition "$MIGRATE_TD" \
+            --network-configuration "$NET" --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$ARN"
+          CODE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$ARN" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          echo "migration exit code: $CODE"
+          test "$CODE" = "0"
+
+      - name: Roll services
+        run: |
+          aws ecs update-service --cluster "$CLUSTER" --service finrag-api --task-definition "$API_TD" > /dev/null
+          aws ecs update-service --cluster "$CLUSTER" --service finrag-ui --task-definition "$UI_TD" > /dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services finrag-api finrag-ui

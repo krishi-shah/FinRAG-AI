@@ -57,3 +57,7 @@ data/raw/
 evals/results/
 *.tfstate*
 .terraform/
+infra/terraform/.terraform/
+*.tfstate
+*.tfstate.*
+infra/terraform/terraform.tfvars

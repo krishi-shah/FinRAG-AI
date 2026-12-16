@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.0.0] - 2026-12-16
+
+Rebuilt from scratch as an agent. v2 is preserved in `legacy/`.
+
+### Added
+- LangGraph agent: plan, tool loop, structured synthesis, deterministic verifier with one retry
+- Tools: hybrid filing search, XBRL concept search and fact lookup, calculator with evidence checked inputs, filing list
+- Claude on Amazon Bedrock (Opus 5.5 agent, Sonnet 5.5 judge) with structured outputs, strict tools, prompt caching and client side refusal fallback; first party API as an option
+- PostgreSQL 16 with pgvector: HNSW plus full text hybrid search fused with RRF in one query, Alembic migrations
+- SEC EDGAR ingestion: rate limited client with caching, 10-K and 10-Q section parser, table aware chunking, XBRL facts
+- FastAPI service with SSE streaming and feedback; Streamlit client
+- Evals: deterministic metrics, rubric based LLM judge with kappa calibration, RAGAS, retrieval benchmark, XBRL generated and FinanceBench datasets, threshold gate, ablation switches
+- Langfuse tracing for graph runs, LLM calls, tools, verifier and eval scores
+- Terraform for VPC, RDS, ECR, ECS Fargate, ALB, scheduled ingestion, IAM, GitHub OIDC and budget alerts
+- CI with lint, mypy, tests against pgvector and a smoke eval gate; deploy workflow
+
+### Removed
+- FAISS index, BM25 in memory index, FinBERT sentiment and the LangChain RetrievalQA chain (see `legacy/`)
+- Unverified evaluation numbers from the README
+
 ## [2.0.0] - 2025-07-07
 
 ### Added

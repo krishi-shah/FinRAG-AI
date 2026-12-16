@@ -5,7 +5,7 @@
     finrag-eval --suite full --tag dense_only --set search_mode=dense     # an ablation
 
 Each run writes evals/results/<timestamp>_<tag>/{results.jsonl, summary.json, report.md}. With Langfuse
-configured, every answer's trace gets the scores, and the run is recorded as a dataset run.
+configured, every answer's trace is tagged "eval" and gets the deterministic, judge and RAGAS scores.
 """
 
 from __future__ import annotations
