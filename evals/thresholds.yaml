@@ -1,0 +1,22 @@
+# Quality gates. A run fails (exit code 1) when a metric falls outside its bounds.
+# Start conservative, then raise the floors as the baseline is established; never lower one to get green.
+
+smoke:
+  errors: {max: 0}
+  numeric_recall: {min: 0.75}
+  refusal_accuracy: {min: 0.8}
+  verified_rate: {min: 0.8}
+  judge_correctness: {min: 3.5}
+  judge_citation_support: {min: 3.5}
+  latency_p95_ms: {max: 120000}
+
+full:
+  errors: {max: 2}
+  numeric_recall: {min: 0.7}
+  refusal_accuracy: {min: 0.85}
+  verified_rate: {min: 0.8}
+  judge_correctness: {min: 3.5}
+  judge_citation_support: {min: 3.8}
+  ragas_faithfulness: {min: 0.8}
+  latency_p95_ms: {max: 180000}
+  cost_per_answer_usd: {max: 0.75}

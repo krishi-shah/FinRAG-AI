@@ -1,33 +1,57 @@
-.PHONY: install run test evaluate experiments lint format clean docker-build docker-run
+.PHONY: install up down migrate ingest demo api ui test test-db lint format typecheck eval-smoke eval-full retrieval-bench clean
+
+TICKERS ?= AAPL MSFT NVDA AMZN GOOGL
+TEST_DB ?= postgresql+psycopg://postgres:postgres@localhost:5432/finrag_test
 
 install:
-	pip install -r requirements.txt
+	uv venv && uv pip install -e ".[dev,evals,ui]"
 
-run:
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+migrate:
+	alembic upgrade head
+
+ingest:
+	finrag-ingest edgar --tickers $(TICKERS) --forms 10-K 10-Q --limit 6
+
+demo:  ## offline: ingest the test fixture with hashing embeddings
+	FINRAG_EMBEDDING_PROVIDER=hashing finrag-ingest local --html tests/fixtures/aapl_10k_excerpt.htm --ticker AAPL --company "Apple Inc." --fiscal-year 2023
+
+api:
+	uvicorn finrag.api.main:app --reload --port 8000
+
+ui:
 	streamlit run ui/streamlit_app.py
 
 test:
-	pytest tests/ -v --cov=. --cov-report=term-missing
+	pytest
 
-evaluate:
-	python -m evaluation.rag_evaluator
-
-experiments:
-	python -m evaluation.experiments
+test-db:
+	FINRAG_TEST_DATABASE_URL=$(TEST_DB) pytest --cov=finrag --cov-report=term-missing
 
 lint:
-	ruff check .
+	ruff check . && ruff format --check .
 
 format:
-	ruff format .
+	ruff format . && ruff check --fix .
+
+typecheck:
+	mypy finrag evals
+
+eval-smoke:
+	finrag-eval --suite smoke --tag smoke
+
+eval-full:
+	python -m evals.build_xbrl_questions --tickers $(TICKERS) --years 2022 2023 2024
+	finrag-eval --suite full --ragas --tag full
+
+retrieval-bench:
+	python -m evals.retrieval_bench --k 5 10
 
 clean:
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	rm -rf .pytest_cache .ruff_cache htmlcov .coverage
-	rm -rf data/index/*.index data/index/*_chunks.json
-
-docker-build:
-	docker compose build
-
-docker-run:
-	docker compose up -d
+	find . -type d -name __pycache__ -prune -exec rm -rf {} +
+	rm -rf .pytest_cache .ruff_cache .mypy_cache htmlcov .coverage
