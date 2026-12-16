@@ -26,6 +26,8 @@ from finrag.ingest.xbrl import filing_report_dates, parse_company_facts
 
 log = logging.getLogger("finrag.ingest")
 
+FACT_BATCH = 2000  # 15 columns per row, and Postgres allows 65,535 parameters per statement
+
 
 @dataclass
 class FilingMeta:
@@ -101,9 +103,11 @@ def load_facts(engine: Engine, facts_json: dict, ticker: str) -> int:
         return 0
     rows = [r.__dict__ for r in records]
     with session_scope(engine) as s:
-        for i in range(0, len(rows), 5000):
+        for i in range(0, len(rows), FACT_BATCH):
             s.execute(
-                insert(Fact).values(rows[i : i + 5000]).on_conflict_do_nothing(constraint="uq_facts_identity")
+                insert(Fact)
+                .values(rows[i : i + FACT_BATCH])
+                .on_conflict_do_nothing(constraint="uq_facts_identity")
             )
     log.info("loaded %d XBRL facts for %s", len(rows), ticker)
     return len(rows)
