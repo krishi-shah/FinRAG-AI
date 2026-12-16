@@ -163,8 +163,12 @@ class ToolRunner:
         candidates: int = 40,
         top_k: int = 8,
         rrf_k: int = 60,
+        search_mode: str = "hybrid",
+        disabled_tools: list[str] | None = None,
     ):
         self.repo = repo
+        self.search_mode = search_mode
+        self.disabled_tools = set(disabled_tools or [])
         self.embedder = embedder
         self.reranker = reranker or NoopReranker()
         self.candidates = candidates
@@ -173,7 +177,7 @@ class ToolRunner:
 
     def run(self, name: str, args: dict[str, Any], store: EvidenceStore) -> ToolOutcome:
         handler = getattr(self, f"_tool_{name}", None)
-        if handler is None:
+        if handler is None or name in self.disabled_tools:
             return ToolOutcome(f"unknown tool {name}", is_error=True)
         try:
             return handler(store, **args)
@@ -204,6 +208,7 @@ class ToolRunner:
             candidates=self.candidates,
             top_k=self.candidates if self._reranks else self.top_k,
             rrf_k=self.rrf_k,
+            mode=self.search_mode,
         )
         hits = self.reranker.rerank(query, hits, self.top_k)
         if not hits:
@@ -235,6 +240,10 @@ class ToolRunner:
             ids.append(ev_id)
             parts.append(f"[{ev_id}] {h.context}\n{h.text}")
         return ToolOutcome("\n\n".join(parts), evidence_ids=ids)
+
+    @property
+    def schemas(self) -> list[dict[str, Any]]:
+        return [t for t in TOOL_SCHEMAS if t["name"] not in self.disabled_tools]
 
     @property
     def _reranks(self) -> bool:

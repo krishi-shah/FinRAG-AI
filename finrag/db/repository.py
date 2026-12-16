@@ -81,6 +81,7 @@ class Repository(Protocol):
         candidates: int,
         top_k: int,
         rrf_k: int,
+        mode: str = "hybrid",
     ) -> list[SearchHit]: ...
 
     def list_filings(self, ticker: str, form: str | None = None, limit: int = 20) -> list[FilingInfo]: ...
@@ -119,14 +120,14 @@ WITH dense AS (
     FROM chunks c JOIN filings f ON f.id = c.filing_id
     WHERE c.embedding IS NOT NULL AND {_FILTER_SQL}
     ORDER BY c.embedding <=> CAST(:qvec AS vector)
-    LIMIT :candidates
+    LIMIT :dense_limit
 ),
 sparse AS (
     SELECT c.id, row_number() OVER (ORDER BY ts_rank_cd(c.tsv, q) DESC) AS rank
     FROM chunks c JOIN filings f ON f.id = c.filing_id, to_tsquery('english', :tsq) q
     WHERE :tsq <> '' AND c.tsv @@ q AND {_FILTER_SQL}
     ORDER BY ts_rank_cd(c.tsv, q) DESC
-    LIMIT :candidates
+    LIMIT :sparse_limit
 ),
 fused AS (
     SELECT id,
@@ -164,10 +165,14 @@ class PgRepository:
         candidates: int = 40,
         top_k: int = 8,
         rrf_k: int = 60,
+        mode: str = "hybrid",
     ) -> list[SearchHit]:
+        """mode "dense" or "sparse" turns off the other retriever, for ablations."""
         params = {
             "qvec": _vector_literal(query_embedding),
             "tsq": to_or_tsquery(query),
+            "dense_limit": 0 if mode == "sparse" else candidates,
+            "sparse_limit": 0 if mode == "dense" else candidates,
             "candidates": candidates,
             "top_k": top_k,
             "rrf_k": rrf_k,

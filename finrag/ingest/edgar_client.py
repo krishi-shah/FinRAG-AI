@@ -130,8 +130,13 @@ class EdgarClient:
         return str(row["cik_str"]).zfill(10), row["title"]
 
     def list_filings(
-        self, ticker: str, forms: tuple[str, ...] = ("10-K", "10-Q"), limit: int = 8
+        self,
+        ticker: str,
+        forms: tuple[str, ...] = ("10-K", "10-Q"),
+        limit: int = 8,
+        report_years: set[int] | None = None,
     ) -> list[FilingRef]:
+        """Newest first. `report_years` keeps only filings whose period of report ends in those calendar years."""
         cik, name = self.resolve_ticker(ticker)
         # Submissions change daily, so they are not cached.
         data = self.get_json(SUBMISSIONS_URL.format(cik=cik), cache=False)
@@ -141,6 +146,8 @@ class EdgarClient:
             if form not in forms:
                 continue
             report = recent.get("reportDate", [""] * len(recent["form"]))[i]
+            if report_years and (not report or int(report[:4]) not in report_years):
+                continue
             refs.append(
                 FilingRef(
                     cik=cik,

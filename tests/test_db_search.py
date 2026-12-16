@@ -136,3 +136,19 @@ def test_tools_end_to_end_on_the_database(seeded_engine):
     assert not search.is_error and search.content.startswith("[C")
     listing = runner.run("list_filings", {"ticker": "AAPL", "form": None}, store)
     assert '"fiscal_year": 2023' in listing.content
+
+
+def test_ablation_modes(seeded_engine):
+    repo = PgRepository(seeded_engine)
+    q = "iPhone net sales"
+    emb = HashingEmbedder().embed_query(q)
+    dense = repo.hybrid_search(q, emb, SearchFilters(), candidates=20, top_k=5, rrf_k=60, mode="dense")
+    sparse = repo.hybrid_search(q, emb, SearchFilters(), candidates=20, top_k=5, rrf_k=60, mode="sparse")
+    assert dense and all(set(h.ranks) == {"dense"} for h in dense)
+    assert sparse and all(set(h.ranks) == {"sparse"} for h in sparse)
+
+
+def test_disabled_tools_are_hidden_and_refused(seeded_engine):
+    runner = ToolRunner(PgRepository(seeded_engine), HashingEmbedder(), disabled_tools=["calculate"])
+    assert "calculate" not in [t["name"] for t in runner.schemas]
+    assert runner.run("calculate", {"expression": "1", "variables": []}, {}).is_error

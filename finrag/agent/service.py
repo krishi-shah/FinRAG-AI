@@ -222,6 +222,8 @@ def build_default_agent(settings: Settings | None = None) -> FinRAGAgent:
         candidates=s.search_candidates,
         top_k=s.search_top_k,
         rrf_k=s.rrf_k,
+        search_mode=s.search_mode,
+        disabled_tools=s.disabled_tools,
     )
     return FinRAGAgent(
         ClaudeLLM(s),

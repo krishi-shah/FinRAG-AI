@@ -55,7 +55,9 @@ class MemoryRepository:
         self.hits = hits
         self.facts = facts
 
-    def hybrid_search(self, query, query_embedding, filters: SearchFilters, *, candidates, top_k, rrf_k):
+    def hybrid_search(
+        self, query, query_embedding, filters: SearchFilters, *, candidates, top_k, rrf_k, mode="hybrid"
+    ):
         out = [h for h in self.hits if not filters.ticker or h.ticker == filters.ticker.upper()]
         return out[:top_k]
 

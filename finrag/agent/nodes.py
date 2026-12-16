@@ -13,7 +13,7 @@ from finrag.agent.verify import verify_answer
 from finrag.config import Settings
 from finrag.llm.claude import LLM, LLMResponse, estimate_cost
 from finrag.observability.tracing import observation
-from finrag.tools.registry import TOOL_SCHEMAS, ToolRunner
+from finrag.tools.registry import ToolRunner
 
 log = logging.getLogger(__name__)
 
@@ -67,7 +67,7 @@ class Nodes:
         resp = self.llm.tool_step(
             system=prompts.get_prompt("agent", prompts.AGENT),
             messages=state["messages"],
-            tools=TOOL_SCHEMAS,
+            tools=self.tools.schemas,
             effort=self.settings.agent_effort,
             name="agent",
         )

@@ -47,6 +47,11 @@ def test_lists_only_requested_forms(tmp_path):
     assert refs[0].report_date.isoformat() == "2024-03-30"
 
 
+def test_report_year_filter(tmp_path):
+    refs = make(tmp_path).list_filings("AAPL", report_years={2023})
+    assert [r.accession for r in refs] == ["0000320193-23-000106"]
+
+
 def test_caches_archive_documents(tmp_path):
     calls = {"n": 0}
 

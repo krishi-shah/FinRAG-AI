@@ -110,7 +110,11 @@ def load_facts(engine: Engine, facts_json: dict, ticker: str) -> int:
 
 
 def ingest_from_edgar(
-    tickers: list[str], forms: tuple[str, ...], limit: int, engine: Engine | None = None
+    tickers: list[str],
+    forms: tuple[str, ...],
+    limit: int,
+    engine: Engine | None = None,
+    report_years: set[int] | None = None,
 ) -> None:
     settings = get_settings()
     engine = engine or get_engine()
@@ -118,7 +122,9 @@ def ingest_from_edgar(
     client = EdgarClient(settings.sec_user_agent, settings.raw_cache_dir, settings.sec_requests_per_second)
     try:
         for ticker in tickers:
-            refs: list[FilingRef] = client.list_filings(ticker, forms=forms, limit=limit)
+            refs: list[FilingRef] = client.list_filings(
+                ticker, forms=forms, limit=limit, report_years=report_years
+            )
             if not refs:
                 log.warning("no %s filings found for %s", forms, ticker)
                 continue
@@ -154,6 +160,9 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--tickers", nargs="+", required=True)
     e.add_argument("--forms", nargs="+", default=["10-K", "10-Q"])
     e.add_argument("--limit", type=int, default=6, help="filings per ticker, newest first")
+    e.add_argument(
+        "--report-years", nargs="*", type=int, help="only filings whose report period ends in these years"
+    )
 
     loc = sub.add_parser("local", help="ingest a filing HTML file from disk (offline demo)")
     loc.add_argument("--html", required=True)
@@ -166,7 +175,12 @@ def main(argv: list[str] | None = None) -> None:
 
     args = parser.parse_args(argv)
     if args.cmd == "edgar":
-        ingest_from_edgar([t.upper() for t in args.tickers], tuple(args.forms), args.limit)
+        ingest_from_edgar(
+            [t.upper() for t in args.tickers],
+            tuple(args.forms),
+            args.limit,
+            report_years=set(args.report_years) if args.report_years else None,
+        )
     else:
         path = Path(args.html)
         meta = FilingMeta(

@@ -1,0 +1,7 @@
+{"query": "iPhone net sales by category", "ticker": "AAPL", "fiscal_year": 2023, "relevant": {"substring": "200,583"}}
+{"query": "Services net sales", "ticker": "AAPL", "fiscal_year": 2023, "relevant": {"substring": "85,200"}}
+{"query": "Mac net sales decline", "ticker": "AAPL", "fiscal_year": 2023, "relevant": {"substring": "29,357"}}
+{"query": "total net sales consolidated statements of operations", "ticker": "AAPL", "fiscal_year": 2023, "relevant": {"substring": "383,285"}}
+{"query": "net income", "ticker": "AAPL", "fiscal_year": 2023, "relevant": {"substring": "96,995"}}
+{"query": "competition and rapid technological change risks", "ticker": "AAPL", "fiscal_year": 2023, "relevant": {"section": "1A"}}
+{"query": "what drove the change in net sales", "ticker": "AAPL", "fiscal_year": 2023, "relevant": {"section": "7"}}
