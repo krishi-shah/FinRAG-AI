@@ -50,3 +50,10 @@ Desktop.ini
 
 # Jupyter
 .ipynb_checkpoints/
+
+# v2
+.venv/
+data/raw/
+evals/results/
+*.tfstate*
+.terraform/
