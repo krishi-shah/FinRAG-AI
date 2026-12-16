@@ -21,7 +21,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - run: uv venv && uv pip install -e ".[dev,evals]"
+      - run: uv pip install -e ".[dev,evals]"
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy finrag evals
@@ -46,7 +46,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - run: uv venv && uv pip install -e ".[dev,evals]"
+      - run: uv pip install -e ".[dev,evals]"
       - name: Migrations apply cleanly
         run: uv run alembic upgrade head
       - name: Tests
@@ -84,7 +84,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - run: uv venv && uv pip install -e ".[evals]"
+      - run: uv pip install -e ".[evals]"
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_EVAL_ROLE_ARN }}
