@@ -36,7 +36,7 @@ def test_datasets_are_well_formed():
     for path in Path("evals/datasets").glob("*.jsonl"):
         if path.name == "retrieval.jsonl":
             continue
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             item = json.loads(line)
             assert required <= set(item), (path.name, item.get("id"))
             assert item["id"] not in ids
@@ -133,3 +133,17 @@ def test_database_url_from_parts():
         s.database_url
         == "postgresql+psycopg://finrag:p%40ss%2Fword@db.example.internal:5432/finrag?sslmode=require"
     )
+
+
+def test_report_can_contain_any_character(tmp_path, monkeypatch):
+    """Windows defaults to a legacy encoding that cannot write symbols models use, such as an approximately sign."""
+    import io
+
+    from evals.run_eval import write_report
+    from finrag.config import Settings
+
+    real = io.text_encoding
+    monkeypatch.setattr(io, "text_encoding", lambda enc, *a: "cp1252" if enc is None else real(enc, *a))
+    row = {"id": "x", "judge": {"correctness": 5, "reasons": "0.2531 ≈ 25.3%"}}
+    write_report(tmp_path, "t", Settings(_env_file=None), {"by_category": {}}, [row], [])
+    assert "≈" in (tmp_path / "report.md").read_text(encoding="utf-8")

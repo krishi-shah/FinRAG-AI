@@ -12,12 +12,12 @@ TEST_DB_URL = os.getenv("FINRAG_TEST_DATABASE_URL")
 
 @pytest.fixture
 def tenk_html() -> str:
-    return (FIXTURES / "aapl_10k_excerpt.htm").read_text()
+    return (FIXTURES / "aapl_10k_excerpt.htm").read_text(encoding="utf-8")
 
 
 @pytest.fixture
 def companyfacts() -> dict:
-    return json.loads((FIXTURES / "aapl_companyfacts_excerpt.json").read_text())
+    return json.loads((FIXTURES / "aapl_companyfacts_excerpt.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="session")

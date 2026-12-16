@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from finrag.config import get_settings
 from finrag.llm.claude import LLM
 
-RUBRIC = (Path(__file__).parent / "rubric.md").read_text()
+RUBRIC = (Path(__file__).parent / "rubric.md").read_text(encoding="utf-8")
 
 
 class JudgeScores(BaseModel):

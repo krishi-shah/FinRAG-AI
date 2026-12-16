@@ -200,7 +200,9 @@ def main(argv: list[str] | None = None) -> None:
             primary_document=path.name,
             url=path.resolve().as_uri(),
         )
-        ingest_document(get_engine(), build_embedder(), meta, path.read_text(errors="replace"))
+        ingest_document(
+            get_engine(), build_embedder(), meta, path.read_text(encoding="utf-8", errors="replace")
+        )
 
 
 if __name__ == "__main__":

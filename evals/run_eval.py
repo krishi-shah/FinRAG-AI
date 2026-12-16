@@ -11,6 +11,7 @@ configured, every answer's trace is tagged "eval" and gets the deterministic, ju
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import logging
 import sys
@@ -47,7 +48,7 @@ def load_items(files: list[str], limit: int | None, include_unreviewed: bool) ->
         if not path.exists():
             log.info("skipping %s (not built yet)", name)
             continue
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 item = json.loads(line)
                 if item.get("needs_review") and not include_unreviewed:
@@ -137,7 +138,7 @@ def evaluate_item(agent, item: dict[str, Any], judge_llm, ragas_suite) -> dict[s
 
 
 def check_thresholds(summary: dict[str, Any], suite: str, path: Path) -> list[str]:
-    config = yaml.safe_load(path.read_text()).get(suite, {})
+    config = yaml.safe_load(path.read_text(encoding="utf-8")).get(suite, {})
     failures = []
     for metric, rule in config.items():
         value = summary.get(metric)
@@ -178,7 +179,7 @@ def write_report(
         lines += ["", "## Lowest judged answers", ""]
         for r in worst:
             lines.append(f"* `{r['id']}` correctness {r['judge']['correctness']}: {r['judge']['reasons']}")
-    (out_dir / "report.md").write_text("\n".join(lines) + "\n")
+    (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -196,6 +197,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--thresholds", default=str(Path(__file__).parent / "thresholds.yaml"))
     p.add_argument("--out", default=str(Path(__file__).parent / "results"))
     args = p.parse_args(argv)
+
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
 
     from finrag.agent.service import build_default_agent
     from finrag.llm import build_llm
@@ -223,7 +227,9 @@ def main(argv: list[str] | None = None) -> int:
     failures = check_thresholds(summary, args.suite, Path(args.thresholds))
     out_dir = Path(args.out) / f"{time.strftime('%Y%m%d-%H%M%S')}_{args.tag}"
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "results.jsonl").write_text("".join(json.dumps(r, default=str) + "\n" for r in rows))
+    (out_dir / "results.jsonl").write_text(
+        "".join(json.dumps(r, default=str) + "\n" for r in rows), encoding="utf-8"
+    )
     (out_dir / "summary.json").write_text(
         json.dumps(
             {
@@ -234,10 +240,11 @@ def main(argv: list[str] | None = None) -> int:
             },
             indent=2,
             default=str,
-        )
+        ),
+        encoding="utf-8",
     )
     write_report(out_dir, args.tag, settings, summary, rows, failures)
-    print((out_dir / "report.md").read_text())
+    print((out_dir / "report.md").read_text(encoding="utf-8"))
     return 1 if failures else 0
 
 
