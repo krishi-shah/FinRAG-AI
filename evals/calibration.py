@@ -20,10 +20,10 @@ from evals.metrics import cohen_kappa
 
 
 def export(results: Path, out: Path, n: int, seed: int) -> None:
-    rows = [json.loads(line) for line in results.read_text().splitlines() if line.strip()]
+    rows = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines() if line.strip()]
     rows = [r for r in rows if r.get("judge")]
     random.Random(seed).shuffle(rows)
-    with out.open("w", newline="") as f:
+    with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["id", "question", "answer", "human_correctness", "judge_correctness"])
         for r in rows[:n]:
@@ -32,7 +32,7 @@ def export(results: Path, out: Path, n: int, seed: int) -> None:
 
 
 def score(labels: Path) -> dict[str, float]:
-    with labels.open() as f:
+    with labels.open(encoding="utf-8") as f:
         rows = [r for r in csv.DictReader(f) if r["human_correctness"].strip()]
     human = [int(r["human_correctness"]) for r in rows]
     judge = [int(r["judge_correctness"]) for r in rows]

@@ -152,3 +152,16 @@ def test_disabled_tools_are_hidden_and_refused(seeded_engine):
     runner = ToolRunner(PgRepository(seeded_engine), HashingEmbedder(), disabled_tools=["calculate"])
     assert "calculate" not in [t["name"] for t in runner.schemas]
     assert runner.run("calculate", {"expression": "1", "variables": []}, {}).is_error
+
+
+def test_load_facts_handles_a_real_company_sized_file(seeded_engine):
+    """Postgres accepts at most 65,535 parameters per statement; a large company has tens of thousands of facts."""
+    from finrag.ingest.pipeline import load_facts
+
+    n = 5001
+    row = {"start": "2022-01-01", "end": "2022-12-31", "fy": 2022, "fp": "FY", "form": "10-K"}
+    rows = [{**row, "accn": f"0000000001-23-{i:06d}", "val": i, "filed": "2023-02-01"} for i in range(n)]
+    facts = {"cik": 1, "facts": {"us-gaap": {"Assets": {"label": "Assets", "units": {"USD": rows}}}}}
+
+    assert load_facts(seeded_engine, facts, "BIG") == n
+    assert len(PgRepository(seeded_engine).get_facts("BIG", "Assets", 2022, "FY")) > 0

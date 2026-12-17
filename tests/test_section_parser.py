@@ -68,3 +68,24 @@ def test_10q_items_use_part_prefix():
     </body></html>"""
     items = [s.item for s in parse_filing_html(html, "10-Q")]
     assert items == ["I.1", "I.2", "II.1A"]
+
+
+def test_item_headings_repeated_on_every_page_do_not_lose_text():
+    """Some filers (Microsoft) print 'PART II' and 'Item 7' at the top of every page."""
+    header = "<p>PART II</p><p>Item 7</p>"
+    html = (
+        "<body><p>Item 1. Business</p><p>Item 7. MD&amp;A</p><p>Item 8. Financial Statements</p>"  # contents
+        "<p>Item 1. Business</p><p>We make software.</p>"
+        "<p>Item 7. Discussion and Analysis</p><p>First page.</p>"
+        f"{header}<p>Second page, which is the longest of them all.</p>{header}<p>Third page.</p>"
+        "<p>Item 8. Financial Statements</p><p>Balance sheet.</p></body>"
+    )
+    sections = parse_filing_html(html, "10-K")
+    assert [s.item for s in sections] == ["1", "7", "8"]
+    mdna = sections[1]
+    assert mdna.title == "Discussion and Analysis"
+    assert [b.text for b in mdna.blocks] == [
+        "First page.",
+        "Second page, which is the longest of them all.",
+        "Third page.",
+    ]

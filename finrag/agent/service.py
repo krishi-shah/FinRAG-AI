@@ -204,11 +204,11 @@ def _describe(node: str, delta: dict[str, Any], state: dict[str, Any]) -> str:
 
 
 def build_default_agent(settings: Settings | None = None) -> FinRAGAgent:
-    """Production wiring: Postgres repository, Bedrock embeddings and Claude."""
+    """Production wiring: Postgres repository, and the configured embeddings and chat model."""
     from finrag.db.repository import PgRepository
     from finrag.db.session import get_engine
     from finrag.ingest.embeddings import build_embedder
-    from finrag.llm.claude import ClaudeLLM
+    from finrag.llm import build_llm
     from finrag.tools.rerank import BedrockReranker, NoopReranker
 
     s = settings or get_settings()
@@ -226,7 +226,7 @@ def build_default_agent(settings: Settings | None = None) -> FinRAGAgent:
         disabled_tools=s.disabled_tools,
     )
     return FinRAGAgent(
-        ClaudeLLM(s),
+        build_llm(s),
         tools,
         s,
         checkpointer=_postgres_checkpointer(s) if s.checkpointer == "postgres" else None,

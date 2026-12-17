@@ -113,7 +113,7 @@ def main() -> None:
     p.add_argument("--out", default=str(Path(__file__).parent / "datasets" / "xbrl_generated.jsonl"))
     args = p.parse_args()
     items = build([t.upper() for t in args.tickers], args.years)
-    Path(args.out).write_text("".join(json.dumps(i) + "\n" for i in items))
+    Path(args.out).write_text("".join(json.dumps(i) + "\n" for i in items), encoding="utf-8")
     print(f"wrote {len(items)} questions to {args.out}")
 
 

@@ -41,6 +41,8 @@ XBRL facts come from the companyfacts API into their own table, so "what was rev
 
 ### Models
 
+These are the defaults. To run without any paid service, see [Free local models](#free-local-models).
+
 | Role | Default (Bedrock) | Why |
 |---|---|---|
 | Agent and synthesis | `anthropic.claude-opus-5-5`, effort `high` | Strong tool use and long context reading. Effort is set explicitly because this model defaults to `medium`. |
@@ -75,6 +77,29 @@ curl -s localhost:8000/ask -H 'content-type: application/json' \
 ```
 
 `POST /ask/stream` streams graph progress as server sent events (plan, each tool call, then the answer). `POST /feedback` records a thumbs up or down as a score on the run's Langfuse trace.
+
+### Free local models
+
+[Ollama](https://ollama.com) can replace both Claude and Titan, so no AWS account or API key is needed:
+
+```bash
+ollama pull qwen3:4b-instruct
+ollama pull qwen3-embedding:0.6b
+```
+
+Then set these in `.env` before ingesting:
+
+```bash
+FINRAG_LLM_PROVIDER=ollama
+FINRAG_AGENT_MODEL=qwen3:4b-instruct
+FINRAG_JUDGE_MODEL=qwen3:4b-instruct
+FINRAG_EMBEDDING_PROVIDER=ollama
+FINRAG_EMBEDDING_MODEL=qwen3-embedding:0.6b
+FINRAG_SEARCH_TOP_K=4
+FINRAG_MAX_EVIDENCE_CHARS=24000
+```
+
+Expect slower and weaker answers than with Claude. Run evals with `--concurrency 1`. When the judge is the same small model as the agent, its scores are not independent; rely on the deterministic metrics. Vectors from different embedding models cannot be mixed, so start from an empty database when switching.
 
 ## Evaluation
 

@@ -84,10 +84,12 @@ def main() -> None:
     p.add_argument("--only-tickers", nargs="*", help="keep only these tickers (the ones you ingested)")
     p.add_argument("--out", default=str(Path(__file__).parent / "datasets" / "financebench.jsonl"))
     args = p.parse_args()
-    rows = [json.loads(line) for line in Path(args.input).read_text().splitlines() if line.strip()]
+    rows = [
+        json.loads(line) for line in Path(args.input).read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
     only = {t.upper() for t in args.only_tickers} if args.only_tickers else None
     items = convert(rows, only)
-    Path(args.out).write_text("".join(json.dumps(i) + "\n" for i in items))
+    Path(args.out).write_text("".join(json.dumps(i) + "\n" for i in items), encoding="utf-8")
     print(f"wrote {len(items)} of {len(rows)} FinanceBench questions to {args.out}")
 
 

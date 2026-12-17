@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Ollama provider for the chat model and embeddings, so the whole stack can run locally for free
+- `FINRAG_MAX_EVIDENCE_CHARS` setting to bound the writer's prompt for small context windows
+
 ## [3.0.0] - 2026-12-16
 
 Rebuilt from scratch as an agent. v2 is preserved in `legacy/`.

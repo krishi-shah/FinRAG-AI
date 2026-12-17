@@ -63,7 +63,11 @@ def main() -> None:
     p.add_argument("--k", nargs="+", type=int, default=[5, 10])
     p.add_argument("--modes", nargs="+", default=["hybrid", "dense", "sparse"])
     args = p.parse_args()
-    items = [json.loads(line) for line in Path(args.dataset).read_text().splitlines() if line.strip()]
+    items = [
+        json.loads(line)
+        for line in Path(args.dataset).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     report = run(items, args.k, args.modes)
     print(f"{len(items)} queries")
     for mode, vals in report.items():

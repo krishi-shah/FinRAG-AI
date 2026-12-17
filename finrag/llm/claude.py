@@ -58,6 +58,8 @@ class LLMResponse:
 
 
 def estimate_cost(model: str, usage: dict[str, int]) -> float:
+    if model.startswith("ollama/"):
+        return 0.0
     base = model.removeprefix("anthropic.").removeprefix("global.").removeprefix("us.")
     price_in, price_out = PRICES.get(base, (4.0, 20.0))
     return (
