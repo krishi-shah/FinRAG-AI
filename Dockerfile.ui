@@ -1,6 +1,7 @@
 FROM python:3.12-slim
-RUN pip install --no-cache-dir "streamlit>=1.38" "requests>=2.31" && useradd --create-home --uid 10001 app
+RUN pip install --no-cache-dir "streamlit>=1.50" "requests>=2.31" && useradd --create-home --uid 10001 app
 WORKDIR /app
+COPY .streamlit ./.streamlit
 COPY ui/streamlit_app.py ./
 USER app
 EXPOSE 8501

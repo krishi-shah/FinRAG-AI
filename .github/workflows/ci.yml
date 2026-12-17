@@ -46,7 +46,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - run: uv pip install -e ".[dev,evals]"
+      - run: uv pip install -e ".[dev,evals,ui]"
       - name: Migrations apply cleanly
         run: uv run alembic upgrade head
       - name: Tests
