@@ -5,6 +5,13 @@
 ### Added
 - Ollama provider for the chat model and embeddings, so the whole stack can run locally for free
 - `FINRAG_MAX_EVIDENCE_CHARS` setting to bound the writer's prompt for small context windows
+- Demo video in the README
+
+### Changed
+- Redesigned the Streamlit UI: the answer and its claims sit next to the calculations and sources. It now needs Streamlit 1.50 or newer
+
+### Fixed
+- The UI reports agent errors instead of ignoring them, and shows dollar amounts as text instead of LaTeX
 
 ## [3.0.0] - 2026-12-16
 

@@ -1,0 +1,16 @@
+[theme]
+base = "light"
+primaryColor = "#0B6B4F"
+backgroundColor = "#F5F7F6"
+secondaryBackgroundColor = "#E8EEEB"
+textColor = "#12211B"
+linkColor = "#0B6B4F"
+borderColor = "#D3DDD8"
+baseRadius = "6px"
+headingFontWeights = [700, 650, 600]
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"

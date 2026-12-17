@@ -6,6 +6,14 @@ Stack: **LangGraph**, **Claude on Amazon Bedrock** (structured outputs, strict t
 
 > The previous version (LangChain, FAISS, FinBERT) lives in [`legacy/`](legacy/) for comparison.
 
+## Demo
+
+[![FinRAG working out Microsoft's fiscal 2023 revenue growth, with its calculation and sources](docs/demo/finrag-demo.gif)](docs/demo/finrag-demo.mp4)
+
+[Watch the video](docs/demo/finrag-demo.mp4) (38 seconds). It is a recording of the real app answering from Microsoft's SEC filings with the [free local model](#free-local-models) on a laptop with a 4 GB GPU. The answer took 2 minutes 50 seconds, so the waiting time is sped up 12x. Other questions can take longer, and the small model gets some of them wrong.
+
+There is no hosted version, because each answer needs a running model and database. To try it yourself, follow the [quick start](#quick-start-local).
+
 ## How it works
 
 ```mermaid

@@ -34,7 +34,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ui = ["streamlit>=1.38", "requests>=2.31"]
+ui = ["streamlit>=1.50", "requests>=2.31"]
 evals = ["ragas>=0.4,<0.5", "pyyaml>=6.0"]
 dev = [
     "pytest>=8.0",
